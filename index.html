@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Still.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:        #f4ece0;
+    --ink-soft:   rgba(244, 236, 224, 0.62);
+    --ink-faint:  rgba(244, 236, 224, 0.34);
+    --warm:       #f6b87a;
+    --rose:       #e8927c;
+    --bg-0:       #07060d;
+    --bg-1:       #100a1c;
+    --cycle:      16s; /* total breath cycle, kept in sync with JS */
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Hanken Grotesk', sans-serif;
+    color: var(--ink);
+    background: var(--bg-0);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+
+  /* deep atmospheric backdrop ----------------------------------------- */
+  .sky {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(120% 90% at 50% 18%, #1b1330 0%, var(--bg-1) 38%, var(--bg-0) 78%),
+      radial-gradient(80% 60% at 80% 100%, rgba(232,146,124,0.10), transparent 60%);
+    z-index: 0;
+  }
+
+  /* film grain --------------------------------------------------------- */
+  .grain {
+    position: fixed; inset: -50%;
+    z-index: 40; pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 6s steps(6) infinite;
+  }
+  @keyframes grain {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-4%,3%); }
+    40% { transform: translate(3%,-5%); }
+    60% { transform: translate(-3%,2%); }
+    80% { transform: translate(4%,-2%); }
+  }
+
+  /* layout ------------------------------------------------------------- */
+  .stage {
+    position: relative; z-index: 10;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-items: center;
+    padding: clamp(1.6rem, 4vh, 3rem) 1.5rem;
+  }
+
+  header { text-align: center; }
+  .mark {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(1.7rem, 5vw, 2.4rem);
+    letter-spacing: 0.02em;
+  }
+  .mark .dot { color: var(--warm); }
+  .tag {
+    margin-top: 0.5rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* the breathing field ----------------------------------------------- */
+  .field {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+  }
+
+  .orb-wrap {
+    position: relative;
+    width: min(64vw, 46vh, 420px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  /* guide ring */
+  .ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(244,236,224,0.10);
+  }
+  .ring::after {
+    content: ""; position: absolute; inset: -1px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    border-top-color: rgba(246,184,122,0.55);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .breathing .ring::after { opacity: 1; animation: sweep var(--cycle) linear infinite; }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+
+  /* the bloom of light = the breath */
+  .orb {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 42%,
+        rgba(255,255,255,0.95) 0%,
+        var(--warm) 16%,
+        var(--rose) 42%,
+        rgba(120, 60, 80, 0.45) 70%,
+        transparent 78%);
+    filter: blur(2px);
+    transform: scale(0.6);
+    opacity: 0.9;
+    /* default transition; JS overrides duration per phase */
+    transition: transform 4s cubic-bezier(.37,0,.30,1), opacity 4s ease;
+    will-change: transform, opacity;
+  }
+  .orb::before {
+    content: ""; position: absolute; inset: -28%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(246,184,122,0.28), transparent 62%);
+    filter: blur(28px);
+  }
+
+  /* the word in the breath */
+  .word {
+    position: absolute;
+    z-index: 5;
+    text-align: center;
+    pointer-events: none;
+  }
+  .word .phase {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(1.6rem, 4.4vw, 2.5rem);
+    color: var(--ink);
+    line-height: 1;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+    text-shadow: 0 2px 30px rgba(0,0,0,0.5);
+  }
+  .word .phase.show { opacity: 1; }
+  .word .count {
+    margin-top: 0.7rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* footer: reflection + controls ------------------------------------- */
+  footer { text-align: center; }
+
+  .reflection {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(1rem, 2.4vw, 1.3rem);
+    color: var(--ink-soft);
+    max-width: 30ch;
+    margin: 0 auto clamp(1.4rem, 4vh, 2.4rem);
+    min-height: 3.2em;
+    line-height: 1.5;
+    opacity: 0;
+    transition: opacity 1.4s ease;
+  }
+  .reflection.show { opacity: 1; }
+
+  .controls {
+    display: flex; gap: 0.9rem; justify-content: center; align-items: center;
+  }
+
+  button {
+    font-family: 'Hanken Grotesk', sans-serif;
+    cursor: pointer;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid rgba(244,236,224,0.22);
+    border-radius: 100px;
+    transition: border-color .4s ease, color .4s ease, background .4s ease, transform .3s ease;
+  }
+  button:hover { border-color: rgba(246,184,122,0.7); color: var(--warm); }
+  button:active { transform: scale(0.96); }
+
+  .btn-main {
+    padding: 0.85rem 2.4rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+  }
+  .btn-mini {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    font-size: 0.9rem;
+  }
+  .btn-mini.off { color: var(--ink-faint); border-color: rgba(244,236,224,0.12); }
+
+  /* gentle intro */
+  .stage > * { animation: rise 1.6s cubic-bezier(.2,.7,.2,1) both; }
+  header { animation-delay: .1s; }
+  .field { animation-delay: .35s; }
+  footer { animation-delay: .6s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grain, .breathing .ring::after { animation: none; }
+    .orb { transition: opacity 1s ease; transform: scale(0.82); }
+    .stage > * { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="sky"></div>
+
+  <main class="stage">
+    <header>
+      <h1 class="mark">Still<span class="dot">.</span></h1>
+      <p class="tag">one minute &middot; one breath at a time</p>
+    </header>
+
+    <section class="field">
+      <div class="orb-wrap" id="orbWrap">
+        <div class="ring"></div>
+        <div class="orb" id="orb"></div>
+        <div class="word">
+          <div class="phase" id="phase">begin when you're ready</div>
+          <div class="count" id="count"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p class="reflection" id="reflection"></p>
+      <div class="controls">
+        <button class="btn-main" id="toggle" aria-live="polite">Begin</button>
+        <button class="btn-mini off" id="sound" title="Ambient tone" aria-label="Toggle ambient tone">♪</button>
+      </div>
+    </footer>
+  </main>
+
+  <div class="grain"></div>
+
+<script>
+(() => {
+  // --- breath pattern (ms). edit here; CSS --cycle should match the sum. ---
+  const PHASES = [
+    { name: 'inhale', label: 'breathe in',  ms: 4000, scale: 1.0,  opacity: 1.0  },
+    { name: 'hold',   label: 'hold',        ms: 4000, scale: 1.0,  opacity: 1.0  },
+    { name: 'exhale', label: 'breathe out', ms: 6000, scale: 0.6,  opacity: 0.85 },
+    { name: 'rest',   label: 'rest',        ms: 2000, scale: 0.6,  opacity: 0.85 },
+  ];
+
+  const REFLECTIONS = [
+    'Nothing is required of you right now.',
+    'You carried a lot to get here. Set some of it down.',
+    'This breath is the only thing you have to do.',
+    'Notice you are already softer than a moment ago.',
+    'Whatever is waiting can wait sixty more seconds.',
+    'You are allowed to take up this small piece of quiet.',
+    'The body knows how to calm itself. You are just letting it.',
+    'Be as gentle with yourself as you would be with a friend.',
+  ];
+
+  const orb       = document.getElementById('orb');
+  const phaseEl   = document.getElementById('phase');
+  const countEl   = document.getElementById('count');
+  const reflEl    = document.getElementById('reflection');
+  const toggleBtn = document.getElementById('toggle');
+  const soundBtn  = document.getElementById('sound');
+  const stage     = document.querySelector('.stage');
+
+  let running = false;
+  let phaseIdx = 0;
+  let breaths  = 0;
+  let timer    = null;
+
+  // ---- gentle ambient tone (Web Audio, opt-in) ----------------------------
+  let audioCtx = null, master = null, soundOn = false;
+  function ensureAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    master = audioCtx.createGain();
+    master.gain.value = 0;
+    master.connect(audioCtx.destination);
+    // two soft detuned oscillators -> a warm pad
+    [110, 110.4, 165].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const g = audioCtx.createGain();
+      g.gain.value = i === 2 ? 0.18 : 0.4;
+      o.connect(g).connect(master);
+      o.start();
+    });
+  }
+  function swell(phase) {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const peak = phase.name === 'inhale' ? 0.07 : phase.name === 'exhale' ? 0.045 : 0.05;
+    master.gain.cancelScheduledValues(now);
+    master.gain.linearRampToValueAtTime(peak, now + phase.ms / 1000 * 0.6);
+    master.gain.linearRampToValueAtTime(0.012, now + phase.ms / 1000);
+  }
+
+  // ---- breathing engine ----------------------------------------------------
+  function applyPhase(p) {
+    orb.style.transitionDuration = (p.ms / 1000) + 's, ' + (p.ms / 1000) + 's';
+    // ease: slow-in for inhale, slow-out for exhale, linear-ish for holds
+    orb.style.transitionTimingFunction =
+      p.name === 'inhale' ? 'cubic-bezier(.37,0,.30,1)' :
+      p.name === 'exhale' ? 'cubic-bezier(.62,0,.45,1)' : 'linear';
+    orb.style.transform = `scale(${p.scale})`;
+    orb.style.opacity = p.opacity;
+
+    phaseEl.classList.remove('show');
+    setTimeout(() => {
+      phaseEl.textContent = p.label;
+      phaseEl.classList.add('show');
+    }, 120);
+
+    swell(p);
+  }
+
+  function step() {
+    const p = PHASES[phaseIdx];
+    applyPhase(p);
+
+    if (p.name === 'rest') {
+      breaths++;
+      countEl.textContent = breaths === 1 ? '1 breath' : breaths + ' breaths';
+      // begin offering reflections after the body has settled a little
+      if (breaths >= 2) showReflection();
+    }
+
+    timer = setTimeout(() => {
+      phaseIdx = (phaseIdx + 1) % PHASES.length;
+      step();
+    }, p.ms);
+  }
+
+  let reflTimer = null;
+  function showReflection() {
+    const line = REFLECTIONS[(breaths - 2) % REFLECTIONS.length];
+    reflEl.classList.remove('show');
+    clearTimeout(reflTimer);
+    reflTimer = setTimeout(() => {
+      reflEl.textContent = line;
+      reflEl.classList.add('show');
+    }, 700);
+  }
+
+  function start() {
+    running = true;
+    stage.classList.add('breathing');
+    toggleBtn.textContent = 'Pause';
+    countEl.textContent = '';
+    phaseIdx = 0;
+    step();
+  }
+
+  function pause() {
+    running = false;
+    clearTimeout(timer);
+    stage.classList.remove('breathing');
+    toggleBtn.textContent = 'Resume';
+    phaseEl.classList.remove('show');
+    setTimeout(() => {
+      phaseEl.textContent = 'whenever you’re ready';
+      phaseEl.classList.add('show');
+    }, 120);
+    if (master && audioCtx) master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    running ? pause() : start();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.classList.toggle('off', !soundOn);
+    if (soundOn) {
+      ensureAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } else if (master && audioCtx) {
+      master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+    }
+  });
+})();
+</script>
+</body>
+</html>
